@@ -1,0 +1,11 @@
+[package]
+name = "unchoke-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Core scanners for Unchoke — read-only health checks for a Windows dev machine"
+homepage.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde.workspace = true

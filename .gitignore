@@ -1,0 +1,10 @@
+/target
+crates/gui/src-tauri/target
+crates/gui/src-tauri/gen
+*.pdb
+.DS_Store
+.idea/
+.vscode/
+*.log
+*.zip
+*.zip.sha256

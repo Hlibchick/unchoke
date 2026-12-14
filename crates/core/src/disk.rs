@@ -1,0 +1,154 @@
+//! Disk & projects scanner: known rebuildable artifact folders and
+//! package-manager caches. Read-only; reports size and how to rebuild.
+
+use crate::{dir_size, Finding, Risk};
+use serde::Serialize;
+use std::path::{Path, PathBuf};
+
+/// Directory names that are always rebuildable build output / dependencies.
+pub const ARTIFACT_DIRS: &[(&str, &str)] = &[
+    ("node_modules", "npm install"),
+    ("target", "cargo build"),
+    (".venv", "python -m venv .venv"),
+    ("venv", "python -m venv venv"),
+    (".next", "next build"),
+    (".nuxt", "nuxt build"),
+    ("dist", "your build command"),
+    ("build", "your build command"),
+    ("__pycache__", "python (regenerated on import)"),
+    (".gradle", "gradle build"),
+    (".turbo", "turbo build"),
+    (".parcel-cache", "parcel build"),
+];
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Artifact {
+    pub path: String,
+    pub kind: String,
+    pub bytes: u64,
+    pub rebuild_with: String,
+}
+
+/// Scan `roots` recursively (bounded depth) for artifact directories.
+/// Does not descend into a found artifact, and never follows symlinks.
+pub fn scan_artifacts(roots: &[PathBuf], max_depth: usize) -> Vec<Artifact> {
+    let mut found = Vec::new();
+    for root in roots {
+        let mut stack: Vec<(PathBuf, usize)> = vec![(root.clone(), 0)];
+        while let Some((dir, depth)) = stack.pop() {
+            let Ok(entries) = std::fs::read_dir(&dir) else {
+                continue;
+            };
+            for entry in entries.flatten() {
+                let Ok(file_type) = entry.file_type() else {
+                    continue;
+                };
+                if !file_type.is_dir() || file_type.is_symlink() {
+                    continue;
+                }
+                let name = entry.file_name().to_string_lossy().to_string();
+                if let Some((_, rebuild)) = ARTIFACT_DIRS.iter().find(|(n, _)| *n == name) {
+                    let path = entry.path();
+                    found.push(Artifact {
+                        bytes: dir_size(&path),
+                        path: path.to_string_lossy().to_string(),
+                        kind: name,
+                        rebuild_with: rebuild.to_string(),
+                    });
+                    // Do not descend into artifacts: nested node_modules
+                    // are part of the parent, not separate findings.
+                } else if depth < max_depth && !name.starts_with('.') {
+                    stack.push((entry.path(), depth + 1));
+                }
+            }
+        }
+    }
+    found.sort_by_key(|a| std::cmp::Reverse(a.bytes));
+    found
+}
+
+/// Known package-manager cache locations, relative to the user profile.
+pub fn known_caches(home: &Path) -> Vec<(String, PathBuf)> {
+    let local = home.join("AppData").join("Local");
+    let roaming = home.join("AppData").join("Roaming");
+    vec![
+        ("npm cache".into(), local.join("npm-cache")),
+        ("Yarn cache".into(), local.join("Yarn").join("Cache")),
+        ("pnpm store".into(), local.join("pnpm").join("store")),
+        (
+            "Cargo registry".into(),
+            home.join(".cargo").join("registry"),
+        ),
+        ("pip cache".into(), local.join("pip").join("Cache")),
+        ("Gradle caches".into(), home.join(".gradle").join("caches")),
+        (
+            "NuGet packages".into(),
+            home.join(".nuget").join("packages"),
+        ),
+        (
+            "Go module cache".into(),
+            home.join("go").join("pkg").join("mod"),
+        ),
+        ("uv cache".into(), local.join("uv").join("cache")),
+        ("VS Code cache".into(), roaming.join("Code").join("Cache")),
+    ]
+}
+
+pub fn scan_caches(home: &Path) -> Vec<Artifact> {
+    let mut found: Vec<Artifact> = known_caches(home)
+        .into_iter()
+        .filter(|(_, p)| p.is_dir())
+        .map(|(kind, path)| Artifact {
+            bytes: dir_size(&path),
+            path: path.to_string_lossy().to_string(),
+            kind,
+            rebuild_with: "re-downloaded on demand".to_string(),
+        })
+        .collect();
+    found.sort_by_key(|a| std::cmp::Reverse(a.bytes));
+    found
+}
+
+pub fn findings(artifacts: &[Artifact]) -> Vec<Finding> {
+    artifacts
+        .iter()
+        .map(|a| Finding {
+            scanner: "disk",
+            title: format!("{} — {}", a.kind, crate::human_bytes(a.bytes)),
+            detail: format!("{} (rebuild: {})", a.path, a.rebuild_with),
+            reclaimable_bytes: a.bytes,
+            risk: Risk::Low,
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn finds_artifacts_without_descending() {
+        let dir = std::env::temp_dir().join("unchoke-test-artifacts");
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("proj/node_modules/pkg/node_modules")).unwrap();
+        std::fs::write(dir.join("proj/node_modules/a.js"), vec![0u8; 10]).unwrap();
+        std::fs::create_dir_all(dir.join("proj/src")).unwrap();
+        std::fs::write(dir.join("proj/src/main.rs"), b"fn main(){}").unwrap();
+
+        let found = scan_artifacts(std::slice::from_ref(&dir), 4);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].kind, "node_modules");
+        assert_eq!(found[0].bytes, 10);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn source_files_are_never_artifacts() {
+        let dir = std::env::temp_dir().join("unchoke-test-src");
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("documents/photos")).unwrap();
+        std::fs::write(dir.join("documents/photos/cat.jpg"), vec![0u8; 99]).unwrap();
+        assert!(scan_artifacts(std::slice::from_ref(&dir), 4).is_empty());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}

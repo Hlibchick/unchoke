@@ -1,0 +1,17 @@
+[package]
+name = "unchoke"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Unchoke your Windows dev machine — safe disk, ports, PATH, autostart and Defender doctor"
+homepage.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "unchoke"
+path = "src/main.rs"
+
+[dependencies]
+unchoke-core = { path = "../core" }
+serde.workspace = true
+serde_json.workspace = true

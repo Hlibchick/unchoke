@@ -1,0 +1,24 @@
+name: Scanner got it wrong
+description: Unchoke reported something incorrectly — these reports are gold
+labels: [scanner]
+body:
+  - type: dropdown
+    id: scanner
+    attributes:
+      label: Which scanner?
+      options: [Disk & projects, WSL / Docker VHDX, Ports, PATH, Autostart, Defender]
+    validations:
+      required: true
+  - type: textarea
+    id: reported
+    attributes:
+      label: What did Unchoke report?
+      description: Paste the relevant line(s). Remove anything personal from paths.
+    validations:
+      required: true
+  - type: textarea
+    id: reality
+    attributes:
+      label: What is actually true on your machine?
+    validations:
+      required: true

@@ -1,0 +1,121 @@
+<div align="center">
+
+# Unchoke
+
+**Unchoke your Windows dev machine.**
+
+A safe, read-only health report for the machine you build on —
+disk artifacts and caches, WSL/Docker disks, ghost ports, a broken
+PATH, autostart, Defender. In a fast native window, or from your
+terminal.
+
+[![CI](https://github.com/Hlibchick/unchoke/actions/workflows/ci.yml/badge.svg)](https://github.com/Hlibchick/unchoke/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Rust](https://img.shields.io/badge/Rust-1.75%2B-orange.svg)](https://www.rust-lang.org)
+
+</div>
+
+---
+
+Your laptop is not slow. It is buried: gigabytes of `node_modules`
+from projects you forgot, a Docker VHDX that only ever grows, a ghost
+process squatting on port 3000, a PATH with three Pythons where the
+wrong one wins, and Defender scanning every file your build touches.
+
+Unchoke finds all of it and explains it in plain language.
+
+## Why another cleaner?
+
+Disk cleaners delete caches. Unchoke is a dev-machine doctor:
+
+- **The whole machine.** Disk and project artifacts, WSL/Docker VHDX,
+  ghost ports and processes, broken PATH and toolchains, autostart,
+  Defender/Dev Drive — one health report, not six tools.
+- **Safe by design.** Every scan is read-only. Nothing is deleted,
+  killed or reconfigured. Personal files are never touched; if
+  Unchoke does not recognize something, it reports it and leaves it
+  alone. Junctions and symlinks are never followed.
+- **GUI + CLI parity.** Everything in the window also works as
+  `unchoke <command>`, with `--json` and real exit codes. Parity is
+  architectural: both shells call the same core crate.
+- **Truly offline.** No account, no telemetry, no network calls in
+  the core. Rust plus the system WebView2 — no Electron.
+
+## Scanners
+
+| Scanner | What it reports |
+|---|---|
+| Disk & projects | `node_modules`, `target`, `.venv`, build output and package-manager caches, with sizes and rebuild commands |
+| WSL / Docker VHDX | Virtual disk sizes and why they never shrink on their own |
+| Ports & ghosts | Who is listening, dev ports (3000, 5173, 8080…) highlighted |
+| PATH & toolchains | Missing entries, duplicates, shadowed tools |
+| Autostart | Run-key entries and Startup-folder items |
+| Defender / Dev Drive | Real-time protection, exclusion paths, Dev Drive presence |
+
+## Install
+
+Download the latest Windows binary from
+[Releases](https://github.com/Hlibchick/unchoke/releases), or build
+from source:
+
+```powershell
+git clone https://github.com/Hlibchick/unchoke.git
+cd unchoke
+cargo build --release
+.\target\release\unchoke.exe doctor
+```
+
+Requires Windows 10/11 x64 for the full report. The core crate and
+its tests run anywhere.
+
+## Usage
+
+```powershell
+unchoke doctor            # full health report
+unchoke scan D:\projects  # artifacts & caches under a folder
+unchoke ports             # who is listening
+unchoke path --json       # PATH problems, machine-readable
+unchoke vhdx              # WSL / Docker disk sizes
+unchoke autostart
+unchoke defender
+```
+
+Every command is read-only. `--json` is available on all of them.
+
+## Safety rules
+
+These are not settings. They are the product:
+
+1. Read-only first — scans never change anything.
+2. Personal files are never candidates: documents, photos, source
+   code, git repositories, `.env` files and keys are out of scope.
+3. Unknown means untouched — unrecognized configurations are
+   reported, never guessed at.
+4. No admin rights by default, no telemetry, no network in the core.
+5. Honest numbers — reclaimable space is measured on disk, never
+   promised speedup that was not measured.
+
+Future fix actions will follow the same contract: explicit
+confirmation, Recycle Bin instead of permanent deletion, backups and
+one-click undo for PATH and autostart changes, and a journal of
+everything done.
+
+## Roadmap
+
+- **v0.1** — six read-only scanners, CLI, Tauri window (this release)
+- **v0.2** — confirmed fixes: Recycle-Bin cleanup with journal,
+  PATH repair with backup/undo, autostart toggles
+- **Later** — scheduled cleanup reports, one-click WSL/Docker
+  compaction with backup, team presets (Pro)
+
+## Contributing
+
+Issues and pull requests are welcome. Start with
+[CONTRIBUTING.md](CONTRIBUTING.md). Scanner reports that look wrong
+are especially valuable — use the "Scanner got it wrong" template.
+
+## License
+
+MIT — free for personal and commercial use. The core stays free and
+open source; a Pro edition with scheduled cleanup and one-click
+WSL/Docker compaction is planned.

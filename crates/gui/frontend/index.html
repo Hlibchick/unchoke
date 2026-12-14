@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Unchoke</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f5f5f7; --surface: #ffffff; --text: #1d1d1f; --muted: #6e6e73;
+    --border: rgba(0,0,0,.08); --accent: #0066cc; --radius: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#161617; --surface:#1f1f21; --text:#f5f5f7; --muted:#a1a1a6;
+            --border: rgba(255,255,255,.1); --accent:#2997ff; }
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+         background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; }
+  main { max-width: 760px; margin: 0 auto; padding: 56px 28px 72px; }
+  h1 { font-size: 34px; font-weight: 700; letter-spacing: -0.02em; }
+  .tagline { color: var(--muted); font-size: 16px; margin-top: 6px; }
+  .hero { margin: 40px 0 8px; }
+  .hero .amount { font-size: 56px; font-weight: 700; letter-spacing: -0.03em; }
+  .hero .caption { color: var(--muted); font-size: 14px; margin-top: 4px; }
+  section { margin-top: 36px; }
+  h2 { font-size: 13px; font-weight: 600; letter-spacing: .06em;
+       text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+  .card { background: var(--surface); border: 1px solid var(--border);
+          border-radius: var(--radius); overflow: hidden; }
+  .row { display: flex; justify-content: space-between; gap: 16px;
+         padding: 13px 18px; font-size: 14px; }
+  .row + .row { border-top: 1px solid var(--border); }
+  .row .name { font-weight: 500; }
+  .row .path { color: var(--muted); font-size: 12.5px; margin-top: 2px;
+               overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .size { font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
+  .empty { padding: 16px 18px; color: var(--muted); font-size: 14px; }
+  button { font: inherit; font-size: 14px; font-weight: 500; color: #fff;
+           background: var(--accent); border: 0; border-radius: 980px;
+           padding: 9px 20px; cursor: pointer; margin-top: 28px; }
+  button:disabled { opacity: .55; cursor: default; }
+  footer { color: var(--muted); font-size: 12.5px; margin-top: 44px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Unchoke</h1>
+  <p class="tagline">Your dev machine, breathing again.</p>
+
+  <div class="hero">
+    <div class="amount" id="amount">—</div>
+    <div class="caption">reclaimable from rebuildable artifacts and caches</div>
+  </div>
+  <button id="rescan">Scan again</button>
+
+  <section><h2>Artifacts &amp; caches</h2><div class="card" id="disk"></div></section>
+  <section><h2>WSL / Docker disks</h2><div class="card" id="vhdx"></div></section>
+  <section><h2>Listening dev ports</h2><div class="card" id="ports"></div></section>
+  <section><h2>PATH</h2><div class="card" id="path"></div></section>
+  <section><h2>Autostart</h2><div class="card" id="autostart"></div></section>
+
+  <footer>Read-only by design. Unchoke reports; it does not delete, kill or
+  reconfigure anything. No account, no telemetry, fully offline.</footer>
+</main>
+<script>
+  const { invoke } = window.__TAURI__.core;
+  const fmt = b => { const u = ["B","KB","MB","GB","TB"]; let i = 0, v = b;
+    while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
+    return i === 0 ? b + " B" : v.toFixed(1) + " " + u[i]; };
+  const esc = s => String(s).replace(/[&<>"']/g, c =>
+    ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const rows = (items, render, empty) =>
+    items.length ? items.map(render).join("") : `<div class="empty">${empty}</div>`;
+  const row = (name, sub, size) =>
+    `<div class="row"><div style="min-width:0"><div class="name">${esc(name)}</div>` +
+    (sub ? `<div class="path">${esc(sub)}</div>` : "") +
+    `</div><div class="size">${esc(size)}</div></div>`;
+
+  async function scan() {
+    const btn = document.getElementById("rescan");
+    btn.disabled = true; btn.textContent = "Scanning…";
+    try {
+      const r = await invoke("doctor");
+      document.getElementById("amount").textContent = fmt(r.reclaimable_bytes);
+      document.getElementById("disk").innerHTML =
+        rows([...r.artifacts, ...r.caches],
+             a => row(a.kind, a.path, fmt(a.bytes)),
+             "Nothing found. This machine is already breathing.");
+      document.getElementById("vhdx").innerHTML =
+        rows(r.vhdx, v => row(v.owner, v.path, fmt(v.bytes)), "No WSL or Docker disks found.");
+      document.getElementById("ports").innerHTML =
+        rows(r.listeners.filter(l => l.is_dev_port),
+             l => row("Port " + l.port, l.process + " · pid " + l.pid, l.address),
+             "No dev ports are being squatted on.");
+      const problems = [
+        ...r.path.missing.map(p => row("Missing entry", p, "")),
+        ...r.path.duplicates.map(p => row("Duplicate entry", p, "")),
+        ...r.path.shadowed.map(s => row(s.tool + " is shadowed",
+             "resolves to " + s.winner, "")),
+      ];
+      document.getElementById("path").innerHTML =
+        problems.length ? problems.join("") : `<div class="empty">Clean.</div>`;
+      document.getElementById("autostart").innerHTML =
+        rows(r.autostart, e => row(e.name, e.command, e.source), "Nothing launches with Windows.");
+    } finally {
+      btn.disabled = false; btn.textContent = "Scan again";
+    }
+  }
+  document.getElementById("rescan").addEventListener("click", scan);
+  scan();
+</script>
+</body>
+</html>

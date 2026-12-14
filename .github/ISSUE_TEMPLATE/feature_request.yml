@@ -1,0 +1,16 @@
+name: Feature request
+description: A scanner or capability Unchoke should have
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does it solve?
+      description: The pain first, the feature second.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What should Unchoke do?
+      description: Remember the safety rules — read-only first, confirmed, reversible.
