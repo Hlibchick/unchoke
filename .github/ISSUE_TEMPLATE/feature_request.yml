@@ -1,16 +1,22 @@
 name: Feature request
-description: A scanner or capability Unchoke should have
-labels: [enhancement]
+description: Suggest a scanner, a check, or an improvement
+labels: ["enhancement"]
 body:
   - type: textarea
     id: problem
     attributes:
-      label: What problem does it solve?
-      description: The pain first, the feature second.
+      label: What problem would this solve?
+      description: What is buried, broken or invisible on your dev machine today?
     validations:
       required: true
   - type: textarea
     id: proposal
     attributes:
-      label: What should Unchoke do?
-      description: Remember the safety rules — read-only first, confirmed, reversible.
+      label: What should Unchoke report or do?
+      description: Remember the ground rules — read-only first, any fix needs confirmation, backup/undo and a journal.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: How do you handle it today?

@@ -1,25 +1,38 @@
 name: Bug report
-description: Something broke or behaved unexpectedly
-labels: [bug]
+description: Something in Unchoke is broken or crashes
+labels: ["bug"]
 body:
-  - type: textarea
-    id: what
+  - type: markdown
     attributes:
-      label: What happened?
-      description: What did you run, what did you expect, what happened instead?
-    validations:
-      required: true
-  - type: textarea
-    id: output
-    attributes:
-      label: Output
-      description: Paste the command output. Please remove anything personal from paths before posting.
-      render: text
+      value: |
+        Thanks for reporting. Unchoke is read-only, so a bug should
+        never have changed anything on your machine — if it did,
+        say so loudly in the description.
   - type: input
     id: version
     attributes:
       label: Unchoke version
       placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: command
+    attributes:
+      label: Command or action
+      placeholder: "unchoke doctor"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead?
+      description: Paste the full output if you can (`--json` output is ideal). Remove anything personal first.
     validations:
       required: true
   - type: input

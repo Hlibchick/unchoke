@@ -1,0 +1,44 @@
+name: Scanner got it wrong
+description: Unchoke reported something incorrectly — a folder that is not rebuildable, a misidentified port owner, an unfair PATH judgement
+labels: ["scanner"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        These are the most valuable reports there are. Unchoke's core
+        promise is "unknown means untouched", so every false positive
+        matters.
+  - type: dropdown
+    id: scanner
+    attributes:
+      label: Which scanner?
+      options:
+        - Disk & projects
+        - WSL / Docker VHDX
+        - Ports & ghosts
+        - PATH & toolchains
+        - Autostart
+        - Defender / Dev Drive
+    validations:
+      required: true
+  - type: textarea
+    id: reported
+    attributes:
+      label: What did Unchoke report?
+      description: Paste the relevant lines (or `--json` output). Remove anything personal first.
+    validations:
+      required: true
+  - type: textarea
+    id: reality
+    attributes:
+      label: What is actually true on your machine?
+      description: Why is the report wrong? What is that folder/process/entry really?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Unchoke version
+      placeholder: "0.1.0"
+    validations:
+      required: true

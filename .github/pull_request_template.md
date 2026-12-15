@@ -1,13 +1,19 @@
-## What this changes
+## What does this change?
 
-<!-- One change per PR. What and why. -->
+<!-- One change per PR. Link the issue if there is one. -->
 
-## Safety checklist
+## Scanner behaviour (if applicable)
 
-- [ ] Scanners remain read-only, or the new action requires explicit
-      confirmation and is reversible (Recycle Bin / backup / undo)
-- [ ] Personal files can never be reported as reclaimable
-- [ ] No network calls or telemetry added to the core
-- [ ] Logic lives in `crates/core`; GUI and CLI stay thin shells
-- [ ] Tests added or updated (`cargo test --workspace` passes)
+<!-- What does the scanner report on a real machine before/after?
+     Paste the relevant output. Remember: read-only, unknown means
+     untouched, personal files are never candidates. -->
+
+## Checklist
+
+- [ ] Tests added or updated for scanner logic (parsers stay pure)
+- [ ] `cargo test --workspace` passes
 - [ ] `cargo clippy --workspace -- -D warnings` is clean
+- [ ] `cargo fmt --all` applied
+- [ ] Windows-specific code is behind `#[cfg(windows)]` with a
+      graceful fallback elsewhere
+- [ ] No telemetry, no network calls in the core
