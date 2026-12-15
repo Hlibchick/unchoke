@@ -55,8 +55,26 @@ Disk cleaners delete caches. Unchoke is a dev-machine doctor:
 ## Install
 
 Download the latest Windows binary from
-[Releases](https://github.com/Hlibchick/unchoke/releases), or build
-from source:
+[Releases](https://github.com/Hlibchick/unchoke/releases) — no Rust
+or compiler needed:
+
+1. Download `unchoke-v0.1.0-windows-x64.zip` and unzip it anywhere.
+2. Run `.\unchoke.exe doctor` from that folder.
+
+### Build from source (developers)
+
+Building needs more than Rust. On Windows the MSVC target links with
+`link.exe`, which ships with the Visual Studio Build Tools — VS Code
+alone is not enough, and without the linker the build fails with
+`error: linker 'link.exe' not found`.
+
+Prerequisites:
+
+- [Rust](https://rustup.rs/) (stable, MSVC toolchain)
+- Visual Studio Build Tools 2022 with the **Desktop development with
+  C++** workload (MSVC compiler + Windows SDK)
+
+Then:
 
 ```powershell
 git clone https://github.com/Hlibchick/unchoke.git

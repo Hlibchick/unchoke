@@ -18,6 +18,12 @@ Thanks for helping developers reclaim their machines.
 
 ## Development
 
+On Windows, install Rust (stable, MSVC toolchain) plus Visual Studio
+Build Tools 2022 with the **Desktop development with C++** workload
+first — without its `link.exe` linker, `cargo build`/`cargo test`
+fail with `error: linker 'link.exe' not found`. VS Code alone does
+not provide the linker.
+
 ```powershell
 cargo test --workspace          # core + CLI tests
 cargo clippy --workspace -- -D warnings
