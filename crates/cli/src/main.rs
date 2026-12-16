@@ -7,35 +7,108 @@ use unchoke_core::{autostart, defender, disk, human_bytes, path_check, ports, vh
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
+#[derive(Debug, PartialEq, Eq)]
+enum Command {
+    Doctor,
+    Scan,
+    Ports,
+    Path,
+    Vhdx,
+    Autostart,
+    Defender,
+    Version,
+    Help,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+struct Parsed {
+    command: Command,
+    json: bool,
+    roots: Vec<PathBuf>,
+}
+
+/// Parse CLI arguments. `--help`/`-h` and `--version`/`-V` are commands
+/// of their own wherever they appear (before `--`), unknown flags are an
+/// error instead of being silently ignored, and only `scan` takes
+/// positional arguments. Everything after `--` is a scan root, even if
+/// it starts with a dash.
+fn parse_args(args: &[String]) -> Result<Parsed, String> {
+    let mut json = false;
+    let mut command: Option<Command> = None;
+    let mut roots: Vec<PathBuf> = Vec::new();
+    let mut only_roots = false;
+
+    for arg in args {
+        if only_roots {
+            roots.push(PathBuf::from(arg));
+            continue;
+        }
+        match arg.as_str() {
+            "--" => only_roots = true,
+            "--json" => json = true,
+            "--help" | "-h" => command = Some(Command::Help),
+            "--version" | "-V" => command = Some(Command::Version),
+            "help" if command.is_none() => command = Some(Command::Help),
+            "version" if command.is_none() => command = Some(Command::Version),
+            flag if flag.starts_with('-') && flag.len() > 1 => {
+                return Err(format!("unknown flag '{flag}'"));
+            }
+            name if command.is_none() => {
+                command = Some(match name {
+                    "doctor" => Command::Doctor,
+                    "scan" => Command::Scan,
+                    "ports" => Command::Ports,
+                    "path" => Command::Path,
+                    "vhdx" => Command::Vhdx,
+                    "autostart" => Command::Autostart,
+                    "defender" => Command::Defender,
+                    other => return Err(format!("unknown command '{other}'")),
+                });
+            }
+            root => roots.push(PathBuf::from(root)),
+        }
+    }
+
+    let command = command.unwrap_or(Command::Doctor);
+    if !matches!(command, Command::Scan | Command::Help | Command::Version) && !roots.is_empty() {
+        return Err(format!(
+            "unexpected argument '{}' (only `scan` takes directories)",
+            roots[0].display()
+        ));
+    }
+    Ok(Parsed {
+        command,
+        json,
+        roots,
+    })
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let json = args.iter().any(|a| a == "--json");
-    let positional: Vec<&String> = args.iter().filter(|a| !a.starts_with("--")).collect();
-    let command = positional.first().map(|s| s.as_str()).unwrap_or("doctor");
-
-    match command {
-        "doctor" => doctor(json),
-        "scan" => {
-            let roots: Vec<PathBuf> = positional[1..].iter().map(PathBuf::from).collect();
-            scan_disk(roots, json)
+    let parsed = match parse_args(&args) {
+        Ok(parsed) => parsed,
+        Err(message) => {
+            eprintln!("unchoke: {message}\n");
+            print_help();
+            return ExitCode::from(2);
         }
-        "ports" => scan_ports(json),
-        "path" => scan_path(json),
-        "vhdx" => scan_vhdx(json),
-        "autostart" => scan_autostart(json),
-        "defender" => scan_defender(json),
-        "--version" | "version" => {
+    };
+
+    match parsed.command {
+        Command::Doctor => doctor(parsed.json),
+        Command::Scan => scan_disk(parsed.roots, parsed.json),
+        Command::Ports => scan_ports(parsed.json),
+        Command::Path => scan_path(parsed.json),
+        Command::Vhdx => scan_vhdx(parsed.json),
+        Command::Autostart => scan_autostart(parsed.json),
+        Command::Defender => scan_defender(parsed.json),
+        Command::Version => {
             println!("unchoke {VERSION}");
             ExitCode::SUCCESS
         }
-        "help" | "--help" | "-h" => {
+        Command::Help => {
             print_help();
             ExitCode::SUCCESS
-        }
-        other => {
-            eprintln!("unchoke: unknown command '{other}'\n");
-            print_help();
-            ExitCode::from(2)
         }
     }
 }
@@ -52,7 +125,10 @@ fn print_help() {
          vhdx        WSL / Docker virtual disk sizes\n    \
          autostart   What launches with Windows\n    \
          defender    Defender & Dev Drive status\n    \
-         version     Print version\n\n\
+         version     Print version (also -V / --version)\n\n\
+         OPTIONS:\n    \
+         --json      Machine-readable output\n    \
+         -h, --help  Print this help\n\n\
          Every command is read-only: Unchoke reports, it does not delete,\n\
          kill or reconfigure anything. No account, no telemetry, offline."
     );
@@ -286,4 +362,54 @@ fn scan_defender(json: bool) -> ExitCode {
     }
     println!("\n{}", report.note);
     ExitCode::SUCCESS
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn parse(args: &[&str]) -> Result<Parsed, String> {
+        parse_args(&args.iter().map(|a| a.to_string()).collect::<Vec<_>>())
+    }
+
+    #[test]
+    fn no_args_is_doctor() {
+        assert_eq!(parse(&[]).unwrap().command, Command::Doctor);
+        let json = parse(&["--json"]).unwrap();
+        assert_eq!(json.command, Command::Doctor);
+        assert!(json.json);
+    }
+
+    #[test]
+    fn help_and_version_flags_do_not_run_a_scan() {
+        for flag in ["--help", "-h", "help"] {
+            assert_eq!(parse(&[flag]).unwrap().command, Command::Help, "{flag}");
+        }
+        for flag in ["--version", "-V", "version"] {
+            assert_eq!(parse(&[flag]).unwrap().command, Command::Version, "{flag}");
+        }
+        assert_eq!(parse(&["scan", "--help"]).unwrap().command, Command::Help);
+    }
+
+    #[test]
+    fn unknown_flags_and_commands_are_errors() {
+        assert!(parse(&["doctor", "--bogus"]).is_err());
+        assert!(parse(&["--bogus"]).is_err());
+        assert!(parse(&["frobnicate"]).is_err());
+        assert!(parse(&["ports", "extra"]).is_err());
+    }
+
+    #[test]
+    fn scan_takes_roots_and_json_in_any_order() {
+        let parsed = parse(&["scan", "--json", "D:\\projects", "D:\\work"]).unwrap();
+        assert_eq!(parsed.command, Command::Scan);
+        assert!(parsed.json);
+        assert_eq!(
+            parsed.roots,
+            vec![PathBuf::from("D:\\projects"), PathBuf::from("D:\\work")]
+        );
+        // After `--`, even a dash-prefixed name is a directory.
+        let parsed = parse(&["scan", "--", "-weird-dir"]).unwrap();
+        assert_eq!(parsed.roots, vec![PathBuf::from("-weird-dir")]);
+    }
 }

@@ -11,6 +11,12 @@ and versions follow [Semantic Versioning](https://semver.org/).
   and a pull request template.
 - This changelog.
 
+### Fixed
+- CLI argument parsing: `--help`/`-h` and `--version`/`-V` now print
+  help/version instead of running a full `doctor` scan, unknown flags
+  and stray arguments are errors (exit 2) instead of being silently
+  ignored, and `scan -- <dir>` accepts directories starting with a dash.
+
 ### Changed
 - README install section now leads with the ready-made release zip
   and warns that building from source needs the Visual Studio Build
