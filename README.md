@@ -72,7 +72,11 @@ Prerequisites:
 
 - [Rust](https://rustup.rs/) (stable, MSVC toolchain)
 - Visual Studio Build Tools 2022 with the **Desktop development with
-  C++** workload (MSVC compiler + Windows SDK)
+  C++** workload (MSVC compiler + Windows SDK). Install it with winget:
+
+  ```powershell
+  winget install Microsoft.VisualStudio.2022.BuildTools --override "--passive --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+  ```
 
 Then:
 
@@ -81,6 +85,17 @@ git clone https://github.com/Hlibchick/unchoke.git
 cd unchoke
 cargo build --release
 .\target\release\unchoke.exe doctor
+```
+
+PowerShell notes: run the exe with the `.\` prefix (PowerShell does
+not run programs from the current folder by bare name), and if
+Windows SmartScreen warns about the unsigned binary, choose
+**More info -> Run anyway**. No admin rights are needed.
+
+The GUI shell is a separate Tauri crate; build it explicitly:
+
+```powershell
+cargo build --release --manifest-path crates/gui/src-tauri/Cargo.toml
 ```
 
 Requires Windows 10/11 x64 for the full report. The core crate and
