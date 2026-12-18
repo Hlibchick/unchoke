@@ -57,7 +57,7 @@ pub fn parse_tasklist(output: &str) -> HashMap<u32, String> {
 #[cfg(windows)]
 pub fn scan() -> Vec<Listener> {
     let netstat = std::process::Command::new("netstat")
-        .args(["-ano", "-p", "TCP"])
+        .args(["-ano"]) // no -p TCP: that hides IPv6 listeners
         .output()
         .map(|o| String::from_utf8_lossy(&o.stdout).to_string())
         .unwrap_or_default();

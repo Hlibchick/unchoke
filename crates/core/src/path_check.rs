@@ -31,7 +31,8 @@ pub struct PathReport {
 pub struct Shadowed {
     pub tool: String,
     pub winner: String,
-    pub shadowed_by: Vec<String>,
+    /// Paths hidden behind `winner` (same tool, later in PATH).
+    pub shadowed_paths: Vec<String>,
 }
 
 pub fn analyze(entries: &[String], exists: impl Fn(&Path) -> bool) -> PathReport {
@@ -46,27 +47,39 @@ pub fn analyze(entries: &[String], exists: impl Fn(&Path) -> bool) -> PathReport
         if seen.contains(&normalized) {
             duplicates.push(entry.clone());
         } else {
-            seen.push(normalized);
+            seen.push(normalized.clone());
         }
         // Entries with %VAR% are expanded by Windows; don't judge them here.
-        if !entry.contains('%') && !exists(Path::new(entry.trim())) {
+        if !entry.contains('%')
+            && !exists(Path::new(entry.trim()))
+            && !missing.iter().any(|m: &String| {
+                m.trim().trim_end_matches(['\\', '/']).to_lowercase() == normalized
+            })
+        {
             missing.push(entry.clone());
         }
     }
 
     let mut shadowed = Vec::new();
     for tool in TRACKED_TOOLS {
-        let hits: Vec<String> = entries
-            .iter()
-            .filter(|e| !e.contains('%'))
-            .filter(|e| exists(&PathBuf::from(e.trim()).join(tool)))
-            .cloned()
-            .collect();
+        let mut hits: Vec<String> = Vec::new();
+        let mut seen_dirs: Vec<String> = Vec::new();
+        for e in entries.iter().filter(|e| !e.contains('%')) {
+            // Same directory with/without trailing slash is not shadowing.
+            let norm = e.trim().trim_end_matches(['\\', '/']).to_lowercase();
+            if norm.is_empty() || seen_dirs.contains(&norm) {
+                continue;
+            }
+            if exists(&PathBuf::from(e.trim()).join(tool)) {
+                seen_dirs.push(norm);
+                hits.push(e.clone());
+            }
+        }
         if hits.len() > 1 {
             shadowed.push(Shadowed {
                 tool: tool.to_string(),
                 winner: hits[0].clone(),
-                shadowed_by: hits[1..].to_vec(),
+                shadowed_paths: hits[1..].to_vec(),
             });
         }
     }
@@ -106,6 +119,14 @@ mod tests {
     }
 
     #[test]
+    fn same_dir_with_slash_is_not_shadowing() {
+        let entries = vec![r"C:\Python312".to_string(), r"c:\python312\".to_string()];
+        let report = analyze(&entries, |_| true);
+        assert!(report.shadowed.is_empty());
+        assert_eq!(report.duplicates.len(), 1);
+    }
+
+    #[test]
     fn finds_shadowed_python() {
         let entries = vec![r"C:\Python312".to_string(), r"C:\Python311".to_string()];
         let report = analyze(&entries, |p| {
@@ -117,6 +138,6 @@ mod tests {
             .find(|s| s.tool == "python.exe")
             .expect("python shadowing detected");
         assert_eq!(python.winner, r"C:\Python312");
-        assert_eq!(python.shadowed_by, vec![r"C:\Python311".to_string()]);
+        assert_eq!(python.shadowed_paths, vec![r"C:\Python311".to_string()]);
     }
 }

@@ -47,6 +47,10 @@ pub fn scan(home: &Path) -> Vec<AutostartEntry> {
             r"HKLM\Software\Microsoft\Windows\CurrentVersion\Run",
             "Run (machine)",
         ),
+        (
+            r"HKLM\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run",
+            "Run (machine, 32-bit)",
+        ),
     ] {
         if let Ok(out) = std::process::Command::new("reg")
             .args(["query", key])
@@ -66,15 +70,21 @@ pub fn scan(home: &Path) -> Vec<AutostartEntry> {
         .join("Start Menu")
         .join("Programs")
         .join("Startup");
-    if let Ok(read) = std::fs::read_dir(&startup) {
-        for entry in read.flatten() {
-            let name = entry.file_name().to_string_lossy().to_string();
-            if name != "desktop.ini" {
-                entries.push(AutostartEntry {
-                    name,
-                    command: entry.path().to_string_lossy().to_string(),
-                    source: "Startup folder".to_string(),
-                });
+    let common = Path::new(r"C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Startup");
+    for (dir, source) in [
+        (&startup, "Startup folder"),
+        (common, "Startup folder (all users)"),
+    ] {
+        if let Ok(read) = std::fs::read_dir(dir) {
+            for entry in read.flatten() {
+                let name = entry.file_name().to_string_lossy().to_string();
+                if name != "desktop.ini" {
+                    entries.push(AutostartEntry {
+                        name,
+                        command: entry.path().to_string_lossy().to_string(),
+                        source: source.to_string(),
+                    });
+                }
             }
         }
     }

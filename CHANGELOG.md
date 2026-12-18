@@ -12,6 +12,15 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - This changelog.
 
 ### Fixed
+- QA pass on a real machine: `scan <nonexistent>` is now an error
+  (exit 2); `scan <dir>` no longer adds global caches; zero-byte
+  caches are hidden; global npm packages and `build`/`dist` in the
+  home root are no longer flagged as rebuildable; `__pycache__`
+  inside virtualenvs is skipped; PATH self-shadowing from trailing
+  slashes/duplicates fixed, `shadowed_by` renamed to
+  `shadowed_paths`; sizes labelled GiB/MiB honestly; ports include
+  IPv6 listeners; autostart also reads WOW6432Node Run key and the
+  all-users Startup folder.
 - CLI argument parsing: `--help`/`-h` and `--version`/`-V` now print
   help/version instead of running a full `doctor` scan, unknown flags
   and stray arguments are errors (exit 2) instead of being silently

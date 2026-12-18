@@ -48,6 +48,9 @@ pub fn scan_artifacts(roots: &[PathBuf], max_depth: usize) -> Vec<Artifact> {
                 }
                 let name = entry.file_name().to_string_lossy().to_string();
                 if let Some((_, rebuild)) = ARTIFACT_DIRS.iter().find(|(n, _)| *n == name) {
+                    if !is_safe_artifact(&entry.path(), &name) {
+                        continue;
+                    }
                     let path = entry.path();
                     found.push(Artifact {
                         bytes: dir_size(&path),
@@ -65,6 +68,42 @@ pub fn scan_artifacts(roots: &[PathBuf], max_depth: usize) -> Vec<Artifact> {
     }
     found.sort_by_key(|a| std::cmp::Reverse(a.bytes));
     found
+}
+
+/// Safety guards: some look-alike folders are NOT rebuildable junk.
+/// - Global npm packages (`AppData\\Roaming\\npm\\node_modules`) hold
+///   installed CLI tools; deleting them breaks commands.
+/// - `build`/`dist` directly in the home root are ambiguous (packager
+///   output, downloads); only flag them inside a project folder.
+/// - `__pycache__` inside a virtualenv (pyvenv.cfg nearby) is noise.
+fn is_safe_artifact(path: &Path, name: &str) -> bool {
+    let lower = path.to_string_lossy().to_lowercase().replace('/', "\\");
+    if name == "node_modules" && lower.contains(r"appdata\roaming\npm\node_modules") {
+        return false;
+    }
+    if (name == "build" || name == "dist") && depth_of(path) <= 4 {
+        // e.g. C:\\Users\\name\\dist - too ambiguous to call rebuildable.
+        return false;
+    }
+    if name == "__pycache__" {
+        let mut anc = path.parent();
+        for _ in 0..3 {
+            match anc {
+                Some(p) if p.join("pyvenv.cfg").exists() => return false,
+                Some(p) => anc = p.parent(),
+                None => break,
+            }
+        }
+    }
+    true
+}
+
+fn depth_of(path: &Path) -> usize {
+    // Count separators so Windows paths behave the same in tests anywhere.
+    path.to_string_lossy()
+        .split(['\\', '/'])
+        .filter(|seg| !seg.is_empty())
+        .count()
 }
 
 /// Known package-manager cache locations, relative to the user profile.
@@ -104,6 +143,7 @@ pub fn scan_caches(home: &Path) -> Vec<Artifact> {
             kind,
             rebuild_with: "re-downloaded on demand".to_string(),
         })
+        .filter(|a| a.bytes > 0)
         .collect();
     found.sort_by_key(|a| std::cmp::Reverse(a.bytes));
     found
@@ -140,6 +180,19 @@ mod tests {
         assert_eq!(found[0].kind, "node_modules");
         assert_eq!(found[0].bytes, 10);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn global_npm_and_home_dist_are_not_artifacts() {
+        assert!(!is_safe_artifact(
+            Path::new(r"C:\Users\x\AppData\Roaming\npm\node_modules"),
+            "node_modules"
+        ));
+        assert!(!is_safe_artifact(Path::new(r"C:\Users\x\dist"), "dist"));
+        assert!(is_safe_artifact(
+            Path::new(r"C:\Users\x\projects\app\dist"),
+            "dist"
+        ));
     }
 
     #[test]

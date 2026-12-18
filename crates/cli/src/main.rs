@@ -226,13 +226,29 @@ fn doctor(json: bool) -> ExitCode {
 
 fn scan_disk(roots: Vec<PathBuf>, json: bool) -> ExitCode {
     let home = home();
-    let roots = if roots.is_empty() {
+    let default_scan = roots.is_empty();
+    let roots = if default_scan {
         vec![home.clone()]
     } else {
         roots
     };
+    for root in &roots {
+        if !root.is_dir() {
+            eprintln!(
+                "unchoke: scan path does not exist or is not a directory: {}",
+                root.display()
+            );
+            return ExitCode::from(2);
+        }
+    }
     let artifacts = disk::scan_artifacts(&roots, 4);
-    let caches = disk::scan_caches(&home);
+    // Global caches belong to the default (home) scan only; scanning a
+    // specific folder must not silently add machine-wide caches.
+    let caches = if default_scan {
+        disk::scan_caches(&home)
+    } else {
+        Vec::new()
+    };
     if json {
         print_json(&serde_json::json!({ "artifacts": artifacts, "caches": caches }));
         return ExitCode::SUCCESS;
@@ -291,7 +307,7 @@ fn scan_path(json: bool) -> ExitCode {
             "  shadowed   {} resolves to {}, hiding {}",
             s.tool,
             s.winner,
-            s.shadowed_by.join(", ")
+            s.shadowed_paths.join(", ")
         );
     }
     if report.missing.is_empty() && report.duplicates.is_empty() && report.shadowed.is_empty() {

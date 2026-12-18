@@ -39,9 +39,9 @@ pub enum Risk {
     Info,
 }
 
-/// Human-readable byte size, e.g. `1.4 GB`.
+/// Human-readable byte size, binary units labelled honestly, e.g. `1.4 GiB`.
 pub fn human_bytes(bytes: u64) -> String {
-    const UNITS: [&str; 6] = ["B", "KB", "MB", "GB", "TB", "PB"];
+    const UNITS: [&str; 6] = ["B", "KiB", "MiB", "GiB", "TiB", "PiB"];
     let mut value = bytes as f64;
     let mut unit = 0;
     while value >= 1024.0 && unit < UNITS.len() - 1 {
@@ -88,8 +88,8 @@ mod tests {
     fn human_bytes_formats() {
         assert_eq!(human_bytes(0), "0 B");
         assert_eq!(human_bytes(512), "512 B");
-        assert_eq!(human_bytes(2048), "2.0 KB");
-        assert_eq!(human_bytes(1_610_612_736), "1.5 GB");
+        assert_eq!(human_bytes(2048), "2.0 KiB");
+        assert_eq!(human_bytes(1_610_612_736), "1.5 GiB");
     }
 
     #[test]
