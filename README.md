@@ -6,8 +6,8 @@
 
 A safe, read-only health report for the machine you build on —
 disk artifacts and caches, WSL/Docker disks, ghost ports, a broken
-PATH, autostart, Defender. In a fast native window, or from your
-terminal.
+PATH, autostart, Defender. From your terminal today; a fast
+native window is in the repo and ships in a later release.
 
 [![CI](https://github.com/Hlibchick/unchoke/actions/workflows/ci.yml/badge.svg)](https://github.com/Hlibchick/unchoke/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -35,9 +35,9 @@ Disk cleaners delete caches. Unchoke is a dev-machine doctor:
   killed or reconfigured. Personal files are never touched; if
   Unchoke does not recognize something, it reports it and leaves it
   alone. Junctions and symlinks are never followed.
-- **GUI + CLI parity.** Everything in the window also works as
-  `unchoke <command>`, with `--json` and real exit codes. Parity is
-  architectural: both shells call the same core crate.
+- **GUI + CLI parity (planned).** The CLI ships today with
+  `--json` and real exit codes. The Tauri window in the repo calls
+  the same core crate, so parity is architectural, not duplicated.
 - **Truly offline.** No account, no telemetry, no network calls in
   the core. Rust plus the system WebView2 — no Electron.
 
@@ -58,7 +58,7 @@ Download the latest Windows binary from
 [Releases](https://github.com/Hlibchick/unchoke/releases) — no Rust
 or compiler needed:
 
-1. Download `unchoke-v0.1.0-windows-x64.zip` and unzip it anywhere.
+1. Download `unchoke-v0.1.0-windows-x64.zip` (CLI) and unzip it anywhere.
 2. Run `.\unchoke.exe doctor` from that folder.
 
 ### Build from source (developers)
@@ -135,7 +135,7 @@ everything done.
 
 ## Roadmap
 
-- **v0.1** — six read-only scanners, CLI, Tauri window (this release)
+- **v0.1** — six read-only scanners, CLI release; Tauri window in repo, ships later
 - **v0.2** — confirmed fixes: Recycle-Bin cleanup with journal,
   PATH repair with backup/undo, autostart toggles
 - **Later** — scheduled cleanup reports, one-click WSL/Docker
