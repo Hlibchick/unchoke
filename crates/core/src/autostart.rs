@@ -72,7 +72,7 @@ pub fn scan(home: &Path) -> Vec<AutostartEntry> {
         .join("Startup");
     let common = Path::new(r"C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Startup");
     for (dir, source) in [
-        (&startup, "Startup folder"),
+        (startup.as_path(), "Startup folder"),
         (common, "Startup folder (all users)"),
     ] {
         if let Ok(read) = std::fs::read_dir(dir) {
