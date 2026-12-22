@@ -12,7 +12,8 @@
         "title": "Unchoke",
         "width": 960
       }
-    ]
+    ],
+    "withGlobalTauri": true
   },
   "build": {
     "frontendDist": "../frontend"
