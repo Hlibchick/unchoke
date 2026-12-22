@@ -80,6 +80,21 @@ pub fn dir_size(path: &std::path::Path) -> u64 {
     total
 }
 
+/// Create a Command that never flashes a console window on Windows.
+/// The GUI runs with windows_subsystem = "windows", so child processes
+/// (netstat, reg, powershell) would otherwise pop up visible consoles.
+pub(crate) fn hidden_command(program: &str) -> std::process::Command {
+    #[allow(unused_mut)]
+    let mut cmd = std::process::Command::new(program);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    cmd
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -52,10 +52,7 @@ pub fn scan(home: &Path) -> Vec<AutostartEntry> {
             "Run (machine, 32-bit)",
         ),
     ] {
-        if let Ok(out) = std::process::Command::new("reg")
-            .args(["query", key])
-            .output()
-        {
+        if let Ok(out) = crate::hidden_command("reg").args(["query", key]).output() {
             entries.extend(parse_reg_query(
                 &String::from_utf8_lossy(&out.stdout),
                 source,

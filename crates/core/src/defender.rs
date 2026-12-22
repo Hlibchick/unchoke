@@ -26,7 +26,7 @@ pub fn parse_exclusions(output: &str) -> Vec<String> {
 #[cfg(windows)]
 pub fn scan() -> DefenderReport {
     let ps = |script: &str| -> String {
-        std::process::Command::new("powershell")
+        crate::hidden_command("powershell")
             .args(["-NoProfile", "-NonInteractive", "-Command", script])
             .output()
             .map(|o| String::from_utf8_lossy(&o.stdout).to_string())
