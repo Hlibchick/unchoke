@@ -115,6 +115,14 @@ unchoke defender
 
 Every command is read-only. `--json` is available on all of them.
 
+`unchoke doctor --json` is the stable scripting interface. Its
+top-level keys are `version` (the Unchoke release), `schema_version`
+(currently `1`), `reclaimable_bytes`, and one section per scanner:
+`artifacts`, `caches`, `vhdx`, `listeners`, `path`, `autostart` and
+`defender`. Within a schema version, fields are only added, never
+renamed or removed, so scripts can rely on the keys above; check
+`schema_version` before assuming a newer shape.
+
 ## Safety rules
 
 These are not settings. They are the product:

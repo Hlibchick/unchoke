@@ -6,6 +6,9 @@ use std::process::ExitCode;
 use unchoke_core::{autostart, defender, disk, human_bytes, path_check, ports, vhdx};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
+/// Version of the `doctor --json` output shape. Bump only on a
+/// breaking change; additive fields keep the same schema version.
+const DOCTOR_JSON_SCHEMA_VERSION: u32 = 1;
 
 #[derive(Debug, PartialEq, Eq)]
 enum Command {
@@ -165,6 +168,7 @@ fn doctor(json: bool) -> ExitCode {
     if json {
         print_json(&serde_json::json!({
             "version": VERSION,
+            "schema_version": DOCTOR_JSON_SCHEMA_VERSION,
             "reclaimable_bytes": reclaimable,
             "artifacts": artifacts,
             "caches": caches,

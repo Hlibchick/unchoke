@@ -7,6 +7,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- `doctor --json` now carries `schema_version: 1`, and the README
+  documents the stable top-level keys for scripts (additive changes
+  only within a schema version).
 - Issue templates (bug report, scanner got it wrong, feature request)
   and a pull request template.
 - This changelog.
