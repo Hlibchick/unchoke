@@ -70,6 +70,16 @@ pub fn analyze(entries: &[String], exists: impl Fn(&Path) -> bool) -> PathReport
             if norm.is_empty() || seen_dirs.contains(&norm) {
                 continue;
             }
+            // WindowsApps entries are Store alias stubs, not real tools;
+            // real Python before them is the intended configuration.
+            // Roaming\\npm holds global npm shims; nodejs dir first is standard.
+            let lower = norm.replace('/', "\\");
+            if lower.ends_with(r"microsoft\windowsapps") {
+                continue;
+            }
+            if *tool == "npm.cmd" && lower.ends_with(r"appdata\roaming\npm") {
+                continue;
+            }
             if exists(&PathBuf::from(e.trim()).join(tool)) {
                 seen_dirs.push(norm);
                 hits.push(e.clone());
@@ -124,6 +134,16 @@ mod tests {
         let report = analyze(&entries, |_| true);
         assert!(report.shadowed.is_empty());
         assert_eq!(report.duplicates.len(), 1);
+    }
+
+    #[test]
+    fn windowsapps_stub_is_not_shadowing() {
+        let entries = vec![
+            r"C:\Python\Python312".to_string(),
+            r"C:\Users\x\AppData\Local\Microsoft\WindowsApps".to_string(),
+        ];
+        let report = analyze(&entries, |_| true);
+        assert!(report.shadowed.is_empty());
     }
 
     #[test]

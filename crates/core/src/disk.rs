@@ -60,7 +60,11 @@ pub fn scan_artifacts(roots: &[PathBuf], max_depth: usize) -> Vec<Artifact> {
                     });
                     // Do not descend into artifacts: nested node_modules
                     // are part of the parent, not separate findings.
-                } else if depth < max_depth && !name.starts_with('.') {
+                } else if depth < max_depth
+                    && !name.starts_with('.')
+                    && !name.starts_with('$')
+                    && name != "System Volume Information"
+                {
                     stack.push((entry.path(), depth + 1));
                 }
             }
@@ -81,9 +85,39 @@ fn is_safe_artifact(path: &Path, name: &str) -> bool {
     if name == "node_modules" && lower.contains(r"appdata\roaming\npm\node_modules") {
         return false;
     }
-    if (name == "build" || name == "dist") && depth_of(path) <= 4 {
-        // e.g. C:\\Users\\name\\dist - too ambiguous to call rebuildable.
+    // Inside an installed application bundle (VS Code/Electron
+    // resources\\app, Program Files trees): deleting breaks the app.
+    if lower.contains(r"\resources\app\")
+        || lower.contains(r"\program files\")
+        || lower.contains(r"\program files (x86)\")
+        || lower.contains(r"\$recycle.bin\")
+    {
         return false;
+    }
+    if name == "build" || name == "dist" {
+        // e.g. C:\\Users\\name\\dist - too ambiguous to call rebuildable.
+        if depth_of(path) <= 4 {
+            return false;
+        }
+        // Only flag when the parent looks like a project root; installed
+        // apps also ship dist folders (e.g. D:\\bizagi\\...\\dist).
+        let manifests = [
+            "package.json",
+            "Cargo.toml",
+            "pyproject.toml",
+            "go.mod",
+            "pom.xml",
+            "build.gradle",
+        ];
+        let has_manifest = path
+            .parent()
+            .map(|parent| {
+                !parent.as_os_str().is_empty() && manifests.iter().any(|m| parent.join(m).exists())
+            })
+            .unwrap_or(false);
+        if !has_manifest {
+            return false;
+        }
     }
     if name == "__pycache__" {
         let mut anc = path.parent();
@@ -189,9 +223,17 @@ mod tests {
             "node_modules"
         ));
         assert!(!is_safe_artifact(Path::new(r"C:\Users\x\dist"), "dist"));
-        assert!(is_safe_artifact(
-            Path::new(r"C:\Users\x\projects\app\dist"),
+        assert!(!is_safe_artifact(
+            Path::new(r"D:\bizagi\Web\js\bizagi\dist"),
             "dist"
+        ));
+        assert!(!is_safe_artifact(
+            Path::new(r"D:\Microsoft VS Code\5333c1dd67\resources\app\node_modules"),
+            "node_modules"
+        ));
+        assert!(!is_safe_artifact(
+            Path::new(r"D:\$RECYCLE.BIN\S-1-5-21\$R2D7UCE\node_modules"),
+            "node_modules"
         ));
     }
 
