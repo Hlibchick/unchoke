@@ -15,6 +15,13 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - This changelog.
 
 ### Fixed
+- `target` folders are only reported next to a `Cargo.toml` or
+  `pom.xml`; any other folder with that name is left alone.
+- Without admin rights, Windows' "must be an administrator" message
+  was counted as a Defender exclusion. It is now reported as unknown
+  (`exclusions_need_admin` in `--json`).
+- GUI: scanning no longer blocks the window, scan errors are shown,
+  Defender has its own section, and sizes are labelled KiB/MiB/GiB.
 - QA pass on a real machine: `scan <nonexistent>` is now an error
   (exit 2); `scan <dir>` no longer adds global caches; zero-byte
   caches are hidden; global npm packages and `build`/`dist` in the

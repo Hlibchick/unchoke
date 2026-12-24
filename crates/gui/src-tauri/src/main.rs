@@ -12,7 +12,8 @@ fn home() -> PathBuf {
 
 /// Full health report for the window. Same core scanners as the CLI —
 /// GUI/CLI parity is architectural, not a promise.
-#[tauri::command]
+/// `async` keeps the scan off the main thread so the window stays responsive.
+#[tauri::command(async)]
 fn doctor() -> serde_json::Value {
     let home = home();
     let artifacts = disk::scan_artifacts(std::slice::from_ref(&home), 3);

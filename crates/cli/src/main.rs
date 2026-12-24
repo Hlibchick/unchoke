@@ -220,7 +220,7 @@ fn doctor(json: bool) -> ExitCode {
         );
         println!(
             "  Defender exclusion paths          {}",
-            defender_report.exclusion_paths.len()
+            exclusion_count(&defender_report)
         );
     }
     println!("\nNothing was changed. Run `unchoke scan`, `unchoke ports` or");
@@ -353,6 +353,14 @@ fn scan_autostart(json: bool) -> ExitCode {
     ExitCode::SUCCESS
 }
 
+fn exclusion_count(report: &defender::DefenderReport) -> String {
+    if report.exclusions_need_admin {
+        "unknown (needs administrator)".into()
+    } else {
+        report.exclusion_paths.len().to_string()
+    }
+}
+
 fn scan_defender(json: bool) -> ExitCode {
     let report = defender::scan();
     if json {
@@ -371,7 +379,7 @@ fn scan_defender(json: bool) -> ExitCode {
             "off"
         }
     );
-    println!("Exclusion paths: {}", report.exclusion_paths.len());
+    println!("Exclusion paths: {}", exclusion_count(&report));
     for p in &report.exclusion_paths {
         println!("  {p}");
     }

@@ -26,3 +26,15 @@ jobs:
         run: cargo test --workspace
       - name: Build release CLI
         run: cargo build --release -p unchoke
+
+  gui:
+    name: build GUI
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: crates/gui/src-tauri
+      - name: Build
+        run: cargo build --manifest-path crates/gui/src-tauri/Cargo.toml

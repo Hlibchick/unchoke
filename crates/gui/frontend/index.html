@@ -40,6 +40,7 @@
            background: var(--accent); border: 0; border-radius: 980px;
            padding: 9px 20px; cursor: pointer; margin-top: 28px; }
   button:disabled { opacity: .55; cursor: default; }
+  .error { color: #d70015; font-size: 14px; margin-top: 12px; }
   footer { color: var(--muted); font-size: 12.5px; margin-top: 44px; line-height: 1.6; }
 </style>
 </head>
@@ -53,19 +54,21 @@
     <div class="caption">reclaimable from rebuildable artifacts and caches</div>
   </div>
   <button id="rescan">Scan again</button>
+  <p class="error" id="error" role="alert"></p>
 
   <section><h2>Artifacts &amp; caches</h2><div class="card" id="disk"></div></section>
   <section><h2>WSL / Docker disks</h2><div class="card" id="vhdx"></div></section>
   <section><h2>Listening dev ports</h2><div class="card" id="ports"></div></section>
   <section><h2>PATH</h2><div class="card" id="path"></div></section>
   <section><h2>Autostart</h2><div class="card" id="autostart"></div></section>
+  <section><h2>Defender</h2><div class="card" id="defender"></div></section>
 
   <footer>Read-only by design. Unchoke reports; it does not delete, kill or
   reconfigure anything. No account, no telemetry, fully offline.</footer>
 </main>
 <script>
   const { invoke } = window.__TAURI__.core;
-  const fmt = b => { const u = ["B","KB","MB","GB","TB"]; let i = 0, v = b;
+  const fmt = b => { const u = ["B","KiB","MiB","GiB","TiB"]; let i = 0, v = b;
     while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
     return i === 0 ? b + " B" : v.toFixed(1) + " " + u[i]; };
   const esc = s => String(s).replace(/[&<>"']/g, c =>
@@ -79,6 +82,8 @@
 
   async function scan() {
     const btn = document.getElementById("rescan");
+    const error = document.getElementById("error");
+    error.textContent = "";
     btn.disabled = true; btn.textContent = "Scanning…";
     try {
       const r = await invoke("doctor");
@@ -103,6 +108,15 @@
         problems.length ? problems.join("") : `<div class="empty">Clean.</div>`;
       document.getElementById("autostart").innerHTML =
         rows(r.autostart, e => row(e.name, e.command, e.source), "Nothing launches with Windows.");
+      const d = r.defender;
+      document.getElementById("defender").innerHTML = d.available
+        ? row("Real-time protection", "", d.real_time_protection ? "on" : "off") +
+          row("Exclusion paths", d.exclusion_paths.join(", "),
+              d.exclusions_need_admin ? "needs administrator" : d.exclusion_paths.length) +
+          row("Dev Drive", "", d.dev_drives.join(", ") || "none")
+        : `<div class="empty">Defender status unavailable.</div>`;
+    } catch (e) {
+      error.textContent = "Scan failed: " + e;
     } finally {
       btn.disabled = false; btn.textContent = "Scan again";
     }

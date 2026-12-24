@@ -119,6 +119,15 @@ fn is_safe_artifact(path: &Path, name: &str) -> bool {
             return false;
         }
     }
+    if name == "target" {
+        // Cargo and Maven output; any other "target" may be user data.
+        let is_project = path
+            .parent()
+            .is_some_and(|p| p.join("Cargo.toml").exists() || p.join("pom.xml").exists());
+        if !is_project {
+            return false;
+        }
+    }
     if name == "__pycache__" {
         let mut anc = path.parent();
         for _ in 0..3 {
@@ -235,6 +244,19 @@ mod tests {
             Path::new(r"D:\$RECYCLE.BIN\S-1-5-21\$R2D7UCE\node_modules"),
             "node_modules"
         ));
+    }
+
+    #[test]
+    fn target_needs_a_project_manifest() {
+        let dir = std::env::temp_dir().join("unchoke-test-target");
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("photos/target")).unwrap();
+        std::fs::create_dir_all(dir.join("proj/target")).unwrap();
+        std::fs::write(dir.join("proj/Cargo.toml"), b"[package]").unwrap();
+        let found = scan_artifacts(std::slice::from_ref(&dir), 4);
+        assert_eq!(found.len(), 1);
+        assert!(found[0].path.contains("proj"));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
