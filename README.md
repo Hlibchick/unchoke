@@ -58,7 +58,7 @@ Download the latest Windows binary from
 [Releases](https://github.com/Hlibchick/unchoke/releases) — no Rust
 or compiler needed:
 
-1. Download `unchoke-v0.1.0-windows-x64.zip` (CLI) and unzip it anywhere.
+1. Download `unchoke-v0.1.1-windows-x64.zip` (CLI) and unzip it anywhere.
 2. Run `.\unchoke.exe doctor` from that folder.
 
 ### Build from source (developers)

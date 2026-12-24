@@ -6,6 +6,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-24
+
 ### Added
 - `doctor --json` now carries `schema_version: 1`, and the README
   documents the stable top-level keys for scripts (additive changes
@@ -52,5 +54,6 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - Tauri window scaffold sharing the same core crate as the CLI.
 - CI and release workflows; Windows x64 zip with SHA-256 checksum.
 
-[Unreleased]: https://github.com/Hlibchick/unchoke/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/Hlibchick/unchoke/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/Hlibchick/unchoke/releases/tag/v0.1.1
 [0.1.0]: https://github.com/Hlibchick/unchoke/releases/tag/v0.1.0
